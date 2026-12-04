@@ -6,6 +6,7 @@ export const a11yStrings: Record<A11yKey, string> = {
   chartKeysHint: "Use the left and right arrow keys to read the values.",
   removeItem: "Remove {name}",
   userMenuOf: "User menu: {name}",
+  actionsFor: "Actions for {name}",
   mfaQrAlt: "QR code to scan with an authenticator app",
   stepDone: "done",
   codeDigit: "Digit {n} of 6",

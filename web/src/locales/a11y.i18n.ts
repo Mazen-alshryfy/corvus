@@ -6,6 +6,7 @@ export const koA11y = {
   chartKeysHint: "왼쪽·오른쪽 화살표 키로 시점별 값을 읽을 수 있습니다.",
   removeItem: "{name} 제거",
   userMenuOf: "사용자 메뉴: {name}",
+  actionsFor: "{name} 작업",
   mfaQrAlt: "인증 앱으로 스캔할 QR 코드",
   stepDone: "완료",
   codeDigit: "{n}번째 자리 (총 6자리)",
