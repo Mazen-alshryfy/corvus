@@ -10,7 +10,8 @@ import { ConfirmDialog, RowMenu, Sheet, SheetCancel, useDirty } from "./ui/overl
 import { Table, THead, Td, Th, Tr } from "./ui/table";
 import type { Resource } from "../hooks/useResource";
 import type { DnsProvider } from "../hooks/useDnsProviders";
-import { DnsCredentialInputs, autoCredName } from "./DnsFields";
+import { DnsCredentialInputs } from "./DnsFields";
+import { autoCredName } from "../lib/dnsCreds";
 import { useCan } from "../lib/rbac";
 import { useI18n } from "../i18n";
 import { useErrorToast } from "./ErrorHint";
@@ -70,7 +71,7 @@ export function DnsCredentialsCard({ list, providers }: { list: Resource<DnsCred
                   <Td className="font-medium">{c.name}</Td>
                   <Td className="text-fg-muted">{providerName(c.provider)}</Td>
                   <Td className="num text-fg-muted">{c.used_by}</Td>
-                  <Td className="text-right"><RowMenu items={[
+                  <Td className="text-right"><RowMenu label={t("actionsFor", { name: c.name })} items={[
                     { label: t("dnsCredReplace"), icon: RefreshCw, onSelect: () => open({ mode: "replace", id: c.id, name: c.name, provider: c.provider, creds: template(c.provider) }) },
                     { label: t("dnsCredRename"), icon: Pencil, onSelect: () => open({ mode: "rename", id: c.id, name: c.name, provider: c.provider, creds: "" }) },
                     { label: t("delete"), icon: Trash2, danger: true, separatorBefore: true, onSelect: () => (c.used_by > 0 ? toast.error(t("dnsCredInUse")) : setDeleting(c)) },

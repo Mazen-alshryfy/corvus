@@ -349,6 +349,25 @@ For DNS-01, `dns_credential_id` picks a saved DNS credential instead; new `dns_c
 as a DNS credential (named `dns_credential_name`, or automatically) and the certificate references it.
 The same fields work for `POST /api/certificates/acme`.
 
+**Deployment fields** (`/api/deployments`): `GET /api/deployments` accepts query parameters `limit`
+(default `50`; missing, non-numeric, or outside `1–200` falls back to `50`) and `offset` (default `0`;
+negative values become `0`), returning newest first `{ "versions": [ … ], "dirty", "total", "limit",
+"offset" }`, where `dirty` is true when stored settings have undeployed changes or nothing has been deployed
+yet, and `total` is the total number of versions. Each version object has `id`, `created_at`, `created_by`
+(user ID or `null`), `email` (user email, empty if none), `status` (`pending`, `active`, `superseded`, or
+`failed`), `message`, `test_output`, `rollback_of` (target version ID or `null`), `dir`, `config_rev`,
+and `automatic` (true when created automatically, such as a fallback or safe mode). `POST /api/deployments`
+accepts an optional `{ "message" }` body (empty becomes `"manual deployment"`) and returns `201` with the
+new version, or `422` (`config_rejected` or `reload_rejected`, see the error shapes above).
+`POST /api/deployments/{id}/rollback` takes no body, creates a new version (`201`) with `message`
+`"rollback to #{id}"` and `rollback_of` `{id}`, or returns `404` (`not_found`) for an unknown ID, `422`
+(`config_rejected`) when the configuration test fails, or `409` (`conflict`, with reason in `message`)
+if the version was never deployed, its files were pruned, or the reload was rejected.
+`GET /api/deployments/{id}/files` (audited as `deploy.files_viewed`) returns `{ "version", "names",
+"files" }` with `names` sorted (`files` omits files of 256 KB or more and replaces `.htpasswd` content
+with a placeholder comment); a version without files returns `{ "files": {} }`, and an invalid version
+directory returns `409` (`invalid_version_dir`).
+
 ### Protection
 
 | Method | Path | Role | Description |
@@ -358,7 +377,7 @@ The same fields work for `POST /api/certificates/acme`.
 | PATCH | `/api/security-rules/{id}` | operator | Turn on or off: `{"enabled": bool}` |
 | PUT | `/api/security-rules/order` | operator | Reorder rules |
 | GET | `/api/security-rules/events` | viewer | Recent rule matches |
-| GET | `/api/rule-templates` | viewer | Virtual-patch and rule templates |
+| GET | `/api/rule-templates` | viewer | Virtual-patch and rule templates (each item includes `needs_exempt`) |
 | POST | `/api/security-rules/from-template` | operator | Create rules from a template |
 | GET | `/api/security-rules/geoip` | viewer | GeoIP database status |
 | POST | `/api/security-rules/geoip/refresh` | admin | Update the GeoIP database |
@@ -446,6 +465,26 @@ engine crawlers) cannot pass — put an allow rule above the challenge for them.
 rule events (`challenge`, `challenge_pass`, `challenge_fail`) and traffic events (`challenge_issued`,
 `challenge_passed`, `challenge_failed`); they are not counted as blocked requests, security detections,
 scanner 4xx responses or bad behaviour. The challenge page cannot be customized yet.
+
+**Reordering rules** (`PUT /api/security-rules/order`): body `{ "ids": [ … ] }` listing every existing rule
+ID exactly once in the desired order; returns `{ "version" }`, or `422` (`field: "ids"`, `code: "invalid"`)
+when the list is missing, duplicates an ID (`order must list every rule exactly once`), or references an
+unknown rule (`unknown rule N`).
+
+**Creating a rule from a template** (`POST /api/security-rules/from-template`): body `{ "template_id",
+"action", "status_code", "scope", "host_ids", "exempt_list_id" }` (`action` defaults to `log`). When
+`exempt_list_id` is omitted or `0`, any `{exempt}` IP exemption condition on the template is dropped;
+`GET /api/rule-templates` returns `needs_exempt` per template to indicate whether that condition applies.
+The created rule takes the template's English title prefixed with `[CVE-…]` when present (and English
+description), is validated like a normal security rule, and returns `201` `{ "rule", "version" }`; returns
+`404` (`not_found`) when no rule bundle is loaded, `422` (`field: "template_id"`, `code: "not_found"`) for
+an unknown template, or `409` (`conflict`) when 200 security rules already exist.
+
+**Recent rule matches** (`GET /api/security-rules/events`): accepts optional `rule_id` and `limit` query
+parameters (`limit` defaults to `100`, and values outside `1–1000` fall back to `100`). Returns an array
+of recent matches newest first with fields `{ "t", "rule_id", "rule", "action", "host", "ip", "country",
+"method", "path", "ua", "status" }`; `ip` is masked when **Mask IPs in logs** is enabled, and matches are
+stored in memory (up to 1000 entries, cleared on restart; returns `[]` when the traffic collector is disabled).
 
 **Automatic ban settings** (`/api/settings/autoban`):
 
