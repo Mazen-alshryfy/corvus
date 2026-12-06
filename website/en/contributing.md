@@ -65,7 +65,7 @@ More detail, including how a configuration change is applied step by step, is in
 
 ## Local development
 
-Requirements: Go (version from `go.mod`), Node.js 22+, and Docker for the full image. The commands
+Requirements: Go (version from `go.mod`), Node.js 22.18 or later (see `.nvmrc`), and Docker for the full image. The commands
 below are the ones CI runs, so if they pass locally, the checks will most likely pass too.
 
 ### Console and control plane
@@ -96,7 +96,7 @@ Go tests need the console build directory to exist. Without a console build, cre
 Console tests use Node's built-in test runner, with no extra dependencies. Put the logic you want to
 test in a small pure function under `web/src/lib/` (see `alertHistory.ts`), and test it in
 `web/tests/<name>.test.mjs` with `node:test` and `node:assert`; the test file imports the
-`.ts` module directly. Every `*.test.mjs` file in `web/tests/` runs in CI.
+`.ts` module directly, which requires Node.js 22.18 or later (where type stripping is enabled by default). Every `*.test.mjs` file in `web/tests/` runs in CI.
 
 The Lua tests cover the pure helpers with a stubbed `ngx` (`gateway/test/stub.lua`), so plain
 LuaJIT is enough; no OpenResty needed.

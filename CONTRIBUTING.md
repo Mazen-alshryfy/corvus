@@ -143,7 +143,7 @@ See also [GOVERNANCE.md](GOVERNANCE.md), [ROADMAP.md](ROADMAP.md),
 
 ## Development setup
 
-Requirements: Go (version from `go.mod`), Node.js 22+, Docker.
+Requirements: Go (version from `go.mod`), Node.js 22.18 or later (see `.nvmrc`; the console tests import TypeScript files directly), Docker.
 
 ```bash
 npm --prefix web ci && npm --prefix web run build      # admin UI → embedded into the Go binary
