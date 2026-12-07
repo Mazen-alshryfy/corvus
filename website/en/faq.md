@@ -123,7 +123,7 @@ Yes. Corvus forwards to any address it can reach: other containers, services on 
 
 Yes. Corvus takes the real client IP from Cloudflare and other trusted proxies, and from the PROXY
 protocol when a TCP tunnel or load balancer is in front. If your server has no public IP, run a
-tunnel (for example Cloudflare Tunnel, Pangolin or a VPS with WireGuard) and point it at Corvus.
+tunnel (for example [Cloudflare Tunnel](guides/cloudflare-tunnel.md), Pangolin or a VPS with WireGuard) and point it at Corvus.
 
 ### Does Corvus support wildcard certificates?
 

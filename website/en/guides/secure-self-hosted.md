@@ -17,7 +17,7 @@ The safest service is one the internet can't reach.
   opening it to the world. No WAF beats not being reachable.
 - **Has to be public** (a blog, a shop, sharing links, an app for many users)? Open **only ports 80
   and 443**, to a reverse proxy. Never forward database, SSH or admin ports directly.
-- **No public IP** (CGNAT, mobile connection)? Use a tunnel (Cloudflare Tunnel, Pangolin, or a small
+- **No public IP** (CGNAT, mobile connection)? Use a tunnel ([Cloudflare Tunnel](cloudflare-tunnel.md), Pangolin, or a small
   VPS with WireGuard) that ends at your reverse proxy.
 
 ## 2. One reverse proxy in front of everything, with HTTPS
