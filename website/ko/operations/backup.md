@@ -56,3 +56,36 @@ PostgreSQL(`CORVUS_DB_URL`)을 쓰면 압축 파일에 데이터베이스가 들
 mkdir data && tar -xzf corvus-backup-….tar.gz -C data
 docker compose up -d
 ```
+
+## 새 서버로 Corvus 옮기기 { #move-to-a-new-server }
+
+백업 압축 파일은 인증서, 키, 규칙, 설정을 옮기지만, 새 서버로 깔끔하게 이전하려면 `./data`
+바깥의 Compose 설정과 환경도 함께 맞춰야 합니다.
+
+1. **`docker-compose.yml`과 환경 변수도 함께 복사합니다.** 백업 파일에는 들어 있지 않습니다.
+   `CORVUS_ADMIN_HOSTS`, `CORVUS_DB_URL`, `PUID`/`PGID`, 공개한 스트림 포트, 백엔드가 연결된
+   Docker 네트워크를 그대로 가져오세요([설정](../reference/configuration.md) 참고).
+2. **새 서버에서 같은 버전 또는 더 새로운 Corvus 이미지를 사용합니다.** 데이터베이스 마이그레이션은
+   앞으로만 진행되므로, 이전 버전 이미지는 새 버전의 데이터베이스를 열 수 없습니다
+   ([업그레이드](../getting-started/upgrade.md) 참고).
+3. **첫 시작 전에 비어 있는 `./data` 폴더에 압축을 풉니다.** 기본 Compose 설정에서는 시작 시
+   엔트리포인트가 `PUID`/`PGID`(기본값 `10001`)에 맞춰 소유권을 정리합니다.
+   [보안 강화(hardened) Compose 파일](../reference/hardened.md)(`user: "10001:10001"`)에서는
+   `PUID`/`PGID`가 무시되므로 시작 전에 직접 `./data`에 `chown 10001:10001`을 실행하세요.
+4. **`CORVUS_DB_URL`로 PostgreSQL을 쓴다면 `pg_dump`도 함께 복원합니다.** PostgreSQL 백업
+   압축 파일에는 데이터베이스가 없고, 콘솔은 다른 데이터베이스 엔진으로 만든 백업의 복원을
+   거부합니다. Corvus를 시작하기 전에 덤프를 먼저 복원하세요.
+5. **전달 대상이 새 서버에서 접속할 수 있는지 확인합니다.** 백엔드 컨테이너는 공유 Docker 네트워크에
+   연결되어 있어야 하고, `127.0.0.1` 대상 서비스는 새 호스트에서 대기 중이어야 하며, 다른 서버의
+   주소도 새 서버에서 접근할 수 있어야 합니다.
+6. **DNS 레코드와 라우터 포트 포워딩을 전환한 뒤 기존 서버를 중지합니다.** 인증서는 백업에 포함되어
+   다시 발급받을 필요가 없습니다. 기존 서버를 꺼 두어야 두 서버가 같은 인증서를 동시에 갱신해
+   [Let's Encrypt 발급 한도](../reference/troubleshooting.md#acme-rate-limited)를 소모하는
+   일을 피할 수 있습니다.
+7. **비어 있는 상태로 시작되는 항목을 확인합니다.** 트래픽 통계, 요청 로그,
+   [URL에서 가져온 IP 목록](../security/ip-lists.md#large-blocklists) 항목은 백업에 포함되지
+   않습니다(URL 목록은 보통 1분 안에 자동으로 다시 내려받습니다). 트래픽 기록과 로그까지 그대로
+   유지하려면 압축 파일 대신 기존 서버의 Corvus를 멈춘 뒤 `./data` 폴더 전체를 복사하세요.
+8. **새 네트워크 주소가 관리자 허용 목록에 없다면 임시로 해제합니다.**
+   **관리 콘솔 접근 허용 네트워크**에 새 접속 주소가 들어 있지 않으면
+   `CORVUS_ADMIN_ALLOW_ANY=1`로 한 번 시작해 허용 목록을 수정한 뒤 해당 변수를 제거하세요.
